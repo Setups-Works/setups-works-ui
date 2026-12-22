@@ -21,9 +21,6 @@ Add them with the shadcn CLI, or copy the source and make it yours.
 
 </div>
 
-> [!NOTE]
-> `ui.setups.works` is not live yet. Until it is, [run the site yourself](#run-the-site) and use `http://localhost:3100` in its place.
-
 ## What’s in it
 
 - **66 components**, built on [Radix](https://www.radix-ui.com) and [shadcn/ui](https://ui.shadcn.com): the everyday ones, plus quick add, week strip, day chart, barcode, money and date formats, and assistant chat.
