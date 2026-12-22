@@ -1,0 +1,26 @@
+export type BlockDoc = {
+  slug: string;
+  title: string;
+  description: string;
+  profile: "Workspace" | "Operations" | "Account";
+  height: number;
+  /** The sample menu it imports from components/blocks. */
+  nav?: "shop-nav" | "workspace-nav";
+};
+
+export const blocks: BlockDoc[] = [
+  { slug: "workspace-home", title: "Workspace home", description: "The day at a glance: tasks, recent work, the journal week and what is next.", profile: "Workspace", height: 900, nav: "workspace-nav" },
+  { slug: "task-planner", title: "Task planner", description: "Type a task in plain words. Group by day or priority, right-click for more, press ? for the keys.", profile: "Workspace", height: 760, nav: "workspace-nav" },
+  { slug: "assistant", title: "Assistant", description: "A chat that drafts and waits for a yes, with files and a choice of model.", profile: "Workspace", height: 680, nav: "workspace-nav" },
+  { slug: "note-editor", title: "Note editor", description: "A list, a page to write on, autosave and a share link.", profile: "Workspace", height: 640, nav: "workspace-nav" },
+  { slug: "journal", title: "Journal", description: "Write or speak an entry, and find any day in the calendar.", profile: "Workspace", height: 700, nav: "workspace-nav" },
+  { slug: "operations-home", title: "Operations home", description: "Figures that link to the screen behind them, and one thing worth a look.", profile: "Operations", height: 760, nav: "shop-nav" },
+  { slug: "sales-dashboard", title: "Sales dashboard", description: "Three figures, a chart you can read by keyboard, and the best sellers.", profile: "Operations", height: 860, nav: "shop-nav" },
+  { slug: "pos-counter", title: "Counter", description: "Billing without a mouse. Scan or type, then F10 to save.", profile: "Operations", height: 640, nav: "shop-nav" },
+  { slug: "medicine-list", title: "List with search and edit", description: "Search, filter, sort, page, edit in a sheet, confirm a delete.", profile: "Operations", height: 700, nav: "shop-nav" },
+  { slug: "purchase-entry", title: "Purchase entry", description: "A supplier invoice, typed line by line from the keyboard.", profile: "Operations", height: 680, nav: "shop-nav" },
+  { slug: "sales-report", title: "Sales register", description: "Filters, totals and the bills behind them, with a CSV export.", profile: "Operations", height: 740, nav: "shop-nav" },
+  { slug: "sign-in", title: "Sign in", description: "A password, or a code by email.", profile: "Account", height: 600 },
+  { slug: "welcome-setup", title: "First-run setup", description: "One question at a time. Going back keeps every answer.", profile: "Account", height: 620 },
+  { slug: "settings", title: "Settings", description: "Profile, dates, card order and email choices.", profile: "Account", height: 700, nav: "workspace-nav" },
+];

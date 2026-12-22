@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/theme.css";
+
+/* Docs site only from here on: code colours come from shiki, one set for each scheme. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background: transparent;
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+/* The logo's blue: the ocean accent, fixed so the reader's own accent never recolours it. */
+:root { --brand-mark: #2f6fd0; } /* design-ok: same as lib/brand.ts */
+.dark { --brand-mark: #6aa5f5; } /* design-ok: same as lib/brand.ts */
+@theme inline { --color-brand-mark: var(--brand-mark); }
+html {
+  scroll-padding-top: 76px;
+}
+/* Accent swatches in the Appearance menu: each shows its own colour, whichever one is active. */
+[data-swatch="ink"] { --swatch: var(--ink); }
+[data-swatch="ocean"] { --swatch: light-dark(#2f6fd0, #6aa5f5); } /* design-ok: mirrors tokens.css */
+[data-swatch="grove"] { --swatch: light-dark(#2e7d4f, #55b783); } /* design-ok: mirrors tokens.css */
+[data-swatch="iris"] { --swatch: light-dark(#6a4fd6, #a08cf6); } /* design-ok: mirrors tokens.css */
+[data-swatch="rose"] { --swatch: light-dark(#c0396f, #ee78a6); } /* design-ok: mirrors tokens.css */
+[data-swatch="teal"] { --swatch: light-dark(#0f7c78, #4cc0b9); } /* design-ok: mirrors tokens.css */
+[data-swatch="slate"] { --swatch: light-dark(#4f6077, #9fb0c6); } /* design-ok: mirrors tokens.css */
+/* Playground editor: the tag tints, darkened with ink so code stays readable. */
+.code-colours {
+  --abf-key: color-mix(in srgb, var(--f-violet) 75%, var(--ink));
+  --abf-string: color-mix(in srgb, var(--f-green) 75%, var(--ink));
+  --abf-number: color-mix(in srgb, var(--f-amber) 65%, var(--ink));
+  --abf-type: color-mix(in srgb, var(--f-blue) 80%, var(--ink));
+}
