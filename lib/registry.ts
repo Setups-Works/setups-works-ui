@@ -38,11 +38,13 @@ const entries: Entry[] = [
   lib("grid-nav", "Keyboard movement for the document grid."),
   lib("audio", "Clock text and waveform peaks."),
   lib("task-text", "Reads dates, times and priorities out of a sentence."),
+  lib("radio-keys", "Arrow keys for a row of radio buttons."),
   hook("use-media-query", "A live media query."),
   hook("use-copy", "Copies text and says whether it worked."),
   hook("use-dismissed", "Remembers that someone closed something."),
   hook("use-autosave", "Saves shortly after a value stops changing, with retries."),
   hook("use-recorder", "Records the microphone."),
+  hook("use-read-aloud", "Reads text with the voice built into the device."),
   ...components.map((c): Entry => ({ name: c.slug, title: c.title, description: c.description, type: "registry:ui", files: [{ path: `components/ui/${c.slug}.tsx`, type: "registry:ui" }] })),
   ...blocks.map((b): Entry => ({
     name: b.slug,

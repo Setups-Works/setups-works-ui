@@ -1,15 +1,23 @@
 "use client";
 
-import { ListChecks, Paperclip, Search } from "lucide-react";
+import { CalendarDays, Lightbulb, ListChecks, Mail, Paperclip, Search, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { workspaceNav } from "@/components/blocks/workspace-nav";
-import { ActivityLine } from "@/components/ui/activity-line";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { ChatComposer, ChatMessage } from "@/components/ui/chat";
+import { ConnectorsMenu, type ConnectorService } from "@/components/ui/connectors-menu";
 import { DraftCard } from "@/components/ui/draft-card";
 import { FilePreviewList } from "@/components/ui/file-preview-list";
+import { FollowUps } from "@/components/ui/follow-ups";
+import { InlineEditor } from "@/components/ui/inline-editor";
+import { ItemGroup, ItemRow } from "@/components/ui/item-group";
 import { ModelPicker, type ModelGroup } from "@/components/ui/model-picker";
+import { ReplyActions } from "@/components/ui/reply-actions";
+import { ReplyOptions, type ReplyMode } from "@/components/ui/reply-options";
+import { ResearchSteps, type ResearchStep } from "@/components/ui/research-steps";
+import { Sources, type Source } from "@/components/ui/sources";
+import { Thinking } from "@/components/ui/thinking";
 import { toast } from "@/components/ui/toast";
 
 const MODELS: ModelGroup[] = [
@@ -22,16 +30,61 @@ const MODELS: ModelGroup[] = [
   },
   { label: "Your own key", models: [{ id: "own", label: "Another provider", note: "Billed to your account", setup: "Add key" }] },
 ];
-const SUGGESTIONS = ["What is left for today?", "Remind me to send the invoice", "Summarise my notes on the kitchen"];
+const MODES: ReplyMode[] = [
+  { value: "quick", label: "Quick", note: "Fast answers for everyday questions", icon: <Zap /> },
+  { value: "think", label: "Think longer", note: "Works through harder questions first", icon: <Lightbulb /> },
+  { value: "research", label: "Research", note: "Reads several pages and writes a report", icon: <Search />, needsWeb: true },
+];
+const WAITING: Record<string, string> = { quick: "Thinking…", think: "Thinking it through…" };
+const APPS: ConnectorService[] = [
+  {
+    id: "office",
+    label: "Office account",
+    note: "One sign-in adds both",
+    icon: <Mail />,
+    apps: [
+      { id: "mail", label: "Mail", icon: <Mail />, connected: true },
+      { id: "calendar", label: "Calendar", icon: <CalendarDays />, connected: true },
+    ],
+  },
+];
+const SUGGESTIONS = ["What is left for today?", "Remind me to send the invoice", "Look up when to repot a fern"];
+const STEPS: ResearchStep[] = [
+  { kind: "search", text: "when to repot a fern" },
+  { kind: "read", text: "example.org" },
+  { kind: "read", text: "garden.example.net" },
+];
+const SOURCES: Source[] = [
+  { title: "Repotting ferns, step by step", url: "https://example.org/ferns" },
+  { title: "Choosing a pot with good drainage", url: "https://garden.example.net/pots" },
+];
+const TASKS = [
+  { title: "Send the November invoice", detail: "Overdue, 20 Dec" },
+  { title: "Book train tickets", detail: "Today" },
+];
 
-type Message = { id: number; role: "user" | "assistant"; text: string; files?: string[]; draft?: "open" | "created" | "discarded" };
+type Reply = { text: string; draft?: "open" | "created" | "discarded"; items?: boolean; sources?: boolean; next?: string[] };
+type Message = Reply & { id: number; role: "user" | "assistant"; files?: string[] };
+
+/** Stands in for your model. */
+function sampleReply(words: string, research: boolean): Reply {
+  if (/remind|invoice/i.test(words)) return { text: "I can add this to your tasks. Check it first:", draft: "open" };
+  if (research) return { text: "Early spring is best, when new fronds start to show. Go one pot size up, and water it well the day before.", sources: true, next: ["Which soil should I use?", "Remind me in March"] };
+  if (/today|left|task/i.test(words)) return { text: "Two things are left:", items: true, next: ["Remind me to send the invoice", "What about tomorrow?"] };
+  return { text: "This is a sample reply. Connect a model and its answer shows here.", next: ["What is left for today?"] };
+}
 
 export default function Assistant() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
+  /** The answer on its way, and how far its look on the web has come. */
+  const [busy, setBusy] = useState<{ research: boolean; steps: number } | null>(null);
+  const [editing, setEditing] = useState(false);
   const [model, setModel] = useState("quick");
+  const [mode, setMode] = useState("quick");
+  const [web, setWeb] = useState(true);
+  const [apps, setApps] = useState<string[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -40,19 +93,38 @@ export default function Assistant() {
     if (messages.length) end.current?.scrollIntoView({ block: "end" });
   }, [messages.length, busy]);
 
-  const say = (message: Omit<Message, "id">) => setMessages((all) => [...all, { ...message, id: all.length + 1 }]);
+  const last = messages.at(-1);
+  const lastAsked = messages.findLast((m) => m.role === "user");
+
+  /** Answers the last message of `thread`. */
+  const answer = (thread: Message[]) => {
+    const words = thread.at(-1)?.text ?? "";
+    const research = mode === "research" || (web && /look up|search/i.test(words));
+    setMessages(thread);
+    setEditing(false);
+    const step = (n: number) => {
+      setBusy({ research, steps: n });
+      timer.current = setTimeout(
+        () => {
+          if (research && n < STEPS.length) return step(n + 1);
+          setBusy(null);
+          setMessages([...thread, { ...sampleReply(words, research), id: thread.length + 1, role: "assistant" }]);
+        },
+        research ? 700 : 900,
+      );
+    };
+    step(research ? 1 : 0);
+  };
   const send = (words: string) => {
     if (busy) return;
-    say({ role: "user", text: words, files: files.map((f) => f.name) });
+    answer([...messages, { id: messages.length + 1, role: "user", text: words, files: files.map((f) => f.name) }]);
     setText("");
     setFiles([]);
-    setBusy(true);
-    // Stands in for a request to your model.
-    timer.current = setTimeout(() => {
-      setBusy(false);
-      if (/remind|task|invoice/i.test(words)) say({ role: "assistant", text: "I can add this to your tasks. Check it first:", draft: "open" });
-      else say({ role: "assistant", text: "This is a sample reply. Connect a model and its answer shows here." });
-    }, 900);
+  };
+  const upTo = (id: number) => messages.filter((m) => m.id <= id);
+  const stop = () => {
+    clearTimeout(timer.current);
+    setBusy(null);
   };
   const settle = (id: number, draft: "created" | "discarded") => setMessages((all) => all.map((m) => (m.id === id ? { ...m, draft } : m)));
 
@@ -76,36 +148,57 @@ export default function Assistant() {
           <>
             <h1 className="sr-only">Assistant</h1>
             <div role="log" aria-label="Conversation" className="flex flex-1 flex-col gap-6 pb-8">
-              {messages.map((m) => (
-                <ChatMessage key={m.id} role={m.role}>
-                  <p className="whitespace-pre-line [overflow-wrap:anywhere]">{m.text}</p>
-                  {!!m.files?.length && <p className="text-[12.5px] opacity-80">With {m.files.join(", ")}</p>}
-                  {m.draft === "discarded" && <p className="text-[13px] text-ink-3">Draft discarded.</p>}
-                  {(m.draft === "open" || m.draft === "created") && (
-                    <DraftCard
-                      className="max-w-[440px]"
-                      icon={<ListChecks />}
-                      kind="Task"
-                      title="Send the November invoice"
-                      facts={["Due today", "High priority"]}
-                      confirmLabel="Create task"
-                      onConfirm={() => settle(m.id, "created")}
-                      onDiscard={() => settle(m.id, "discarded")}
-                      done={
-                        m.draft === "created" && (
-                          <Button variant="outline" asChild>
-                            <a href="/view/task-planner">Open tasks</a>
-                          </Button>
-                        )
-                      }
-                    />
-                  )}
-                </ChatMessage>
-              ))}
+              {messages.map((m) =>
+                editing && m === lastAsked ? (
+                  <InlineEditor key={m.id} className="ml-auto max-w-[80%]" label="Edit your message" initial={m.text} saveLabel="Send again" enterSaves onCancel={() => setEditing(false)} onSave={(words) => answer([...messages.filter((x) => x.id < m.id), { ...m, text: words }])} />
+                ) : (
+                  <div key={m.id} className="flex flex-col gap-1.5">
+                    <ChatMessage role={m.role}>
+                      <p className="whitespace-pre-line [overflow-wrap:anywhere]">{m.text}</p>
+                      {!!m.files?.length && <p className="text-[12.5px] opacity-80">With {m.files.join(", ")}</p>}
+                      {m.draft === "discarded" && <p className="text-[13px] text-ink-3">Draft discarded.</p>}
+                      {(m.draft === "open" || m.draft === "created") && (
+                        <DraftCard
+                          className="max-w-[440px]"
+                          icon={<ListChecks />}
+                          kind="Task"
+                          title="Send the November invoice"
+                          facts={["Due today", "High priority"]}
+                          confirmLabel="Create task"
+                          onConfirm={() => settle(m.id, "created")}
+                          onDiscard={() => settle(m.id, "discarded")}
+                          done={
+                            m.draft === "created" && (
+                              <Button variant="outline" asChild>
+                                <a href="/view/task-planner">Open tasks</a>
+                              </Button>
+                            )
+                          }
+                        />
+                      )}
+                      {m.items && (
+                        <ItemGroup className="max-w-[440px]" icon={<ListChecks />} title="Due today" open={{ label: "Open tasks", href: "/view/task-planner" }}>
+                          {TASKS.map((t) => (
+                            <ItemRow key={t.title} {...t} href="/view/task-planner" />
+                          ))}
+                        </ItemGroup>
+                      )}
+                      {m.sources && <Sources sources={SOURCES} />}
+                    </ChatMessage>
+                    {m.role === "assistant" && !m.draft && <ReplyActions text={m.text} onSaveNote={async () => true} onRedo={m === last && !busy && lastAsked ? () => answer(upTo(lastAsked.id)) : undefined} onBranch={() => void toast("A sub chat opens here.")} />}
+                    {m === last && !busy && m.next && <FollowUps items={m.next} onPick={send} />}
+                    {m === lastAsked && !busy && (
+                      <Button variant="ghost" size="sm" className="self-end" onClick={() => setEditing(true)}>
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                ),
+              )}
               {busy && (
-                <ActivityLine icon={<Search />} state="running">
-                  Looking through your notes and tasks…
-                </ActivityLine>
+                <ChatMessage role="assistant" busy>
+                  {busy.research ? <ResearchSteps steps={STEPS.slice(0, busy.steps)} /> : <Thinking>{WAITING[mode]}</Thinking>}
+                </ChatMessage>
               )}
               <div ref={end} className="scroll-mb-40" />
             </div>
@@ -132,12 +225,15 @@ export default function Assistant() {
             value={text}
             onChange={setText}
             onSubmit={() => send(text.trim())}
-            disabled={busy}
+            disabled={!!busy}
+            onStop={busy ? stop : undefined}
             tools={
               <>
                 <Button variant="ghost" size="icon" aria-label="Attach files" onClick={() => picker.current?.click()}>
                   <Paperclip aria-hidden className="size-4" />
                 </Button>
+                <ReplyOptions modes={MODES} value={mode} onValueChange={setMode} web={web} onWebChange={setWeb} />
+                <ConnectorsMenu services={APPS} picked={apps} onPickedChange={setApps} onConnect={() => toast("The sign-in opens here.")} manageHref="/view/settings" />
                 <ModelPicker groups={MODELS} value={model} onValueChange={setModel} onSetup={() => toast("Open your key settings here.")} />
               </>
             }

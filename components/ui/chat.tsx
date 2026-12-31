@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** One message. The person's own sit on the right in ink; replies sit on the left as plain text. */
@@ -20,11 +20,13 @@ type ChatComposerProps = {
   disabled?: boolean;
   /** Buttons on the left of the bar: attach, dictate, choose a model. */
   tools?: React.ReactNode;
+  /** Give this while a reply is being written: the send button becomes Stop. */
+  onStop?: () => void;
   className?: string;
 };
 
 /** The message box: grows to 200 px, Enter sends, Shift+Enter adds a line. */
-export function ChatComposer({ value, onChange, onSubmit, placeholder = "Ask anything…", disabled, tools, className }: ChatComposerProps) {
+export function ChatComposer({ value, onChange, onSubmit, placeholder = "Ask anything…", disabled, tools, onStop, className }: ChatComposerProps) {
   const ready = value.trim() !== "" && !disabled;
   return (
     <form
@@ -50,9 +52,15 @@ export function ChatComposer({ value, onChange, onSubmit, placeholder = "Ask any
       />
       <div className="flex items-center gap-1">
         {tools}
-        <button type="submit" disabled={!ready} aria-label="Send message" className="ml-auto grid size-8 place-items-center rounded-pill bg-ink text-paper disabled:opacity-35 pointer-coarse:size-10">
-          <ArrowUp aria-hidden className="size-4" />
-        </button>
+        {onStop ? (
+          <button key="stop" type="button" onClick={onStop} aria-label="Stop the reply" className="ml-auto grid size-8 place-items-center rounded-pill bg-ink text-paper pointer-coarse:size-10">
+            <Square aria-hidden className="size-3" fill="currentColor" />
+          </button>
+        ) : (
+          <button key="send" type="submit" disabled={!ready} aria-label="Send message" className="ml-auto grid size-8 place-items-center rounded-pill bg-ink text-paper disabled:opacity-35 pointer-coarse:size-10">
+            <ArrowUp aria-hidden className="size-4" />
+          </button>
+        )}
       </div>
     </form>
   );

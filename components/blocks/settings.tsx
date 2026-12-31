@@ -39,7 +39,7 @@ export default function Settings() {
   const [profile, setProfile] = useState(SAVED);
   const [week, setWeek] = useState("mon");
   const [zone, setZone] = useState("Asia/Kolkata");
-  const [cards, setCards] = useState(["Your day", "Jump back in", "Journal", "Up next"]);
+  const [cards, setCards] = useState(["Your day", "Jump back in", "Journal", "Health"]);
   const [email, setEmail] = useState({ tasks: true, summary: false, news: false });
   const { ask, dialog } = useConfirm();
   const dirty = profile.name !== saved.name || profile.email !== saved.email;

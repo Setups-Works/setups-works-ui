@@ -23,8 +23,8 @@ Add them with the shadcn CLI, or copy the source and make it yours.
 
 ## What’s in it
 
-- **66 components**, built on [Radix](https://www.radix-ui.com) and [shadcn/ui](https://ui.shadcn.com): the everyday ones, plus quick add, week strip, day chart, barcode, money and date formats, and assistant chat.
-- **14 blocks**: whole screens such as a task planner, a journal, an assistant, a shop counter and a sales dashboard.
+- **87 components**, built on [Radix](https://www.radix-ui.com) and [shadcn/ui](https://ui.shadcn.com): the everyday ones, plus quick add, day agenda, widgets, health rings, day chart, barcode, money and date formats, and assistant chat.
+- **18 blocks**: whole screens such as a task planner, a journal, an assistant, a shop counter and a sales dashboard.
 - **A playground** to edit any example in the browser and see it change.
 - **Made for coding agents**: every page as Markdown, an `llms.txt`, an installable skill and prompts you can copy.
 - **Light and dark**, seven accents, keyboard support, and one file that holds every colour.
